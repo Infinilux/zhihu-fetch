@@ -1,0 +1,58 @@
+name: 抓取并导出
+
+on:
+  workflow_dispatch:
+    inputs:
+      url:
+        description: "网页链接（知乎问题/回答/文章或其他网页）"
+        required: true
+        type: string
+      format:
+        description: "保存格式"
+        required: true
+        type: choice
+        default: md
+        options:
+          - pdf
+          - docx
+          - txt
+          - md
+          - png
+          - html
+          - json
+
+permissions:
+  contents: read
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 检查浏览器
+        run: |
+          which google-chrome || which google-chrome-stable || which chromium || which chromium-browser
+          python3 --version
+
+      - name: 抓取并导出（自写代码，无第三方抓取服务）
+        env:
+          INPUT_URL: ${{ inputs.url }}
+          INPUT_FORMAT: ${{ inputs.format }}
+        run: |
+          mkdir -p out
+          python3 zhihu.py "$INPUT_URL" --backend auto --format "$INPUT_FORMAT" -o out/
+          ls -lh out/
+
+      - name: 上传下载文件
+        uses: actions/upload-artifact@v4
+        with:
+          name: export-${{ inputs.format }}
+          path: out/*
+          retention-days: 7
+
+      - name: 完成说明
+        run: |
+          echo "## ✅ 已生成" >> "$GITHUB_STEP_SUMMARY"
+          echo "在本页下方 **Artifacts** 区点 \`export-${{ inputs.format }}\` 下载（zip，里面是导出文件，保留 7 天）。" >> "$GITHUB_STEP_SUMMARY"
