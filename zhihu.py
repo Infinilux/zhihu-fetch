@@ -387,9 +387,12 @@ def parse_page_html(info: dict, page: str, backend: str,
     if info["kind"] in {"question", "answer", "article"}:
         data = extract_initial_data(page)
         if data:
-            result = result_from_entities(info, data, limit_answers)
-            result["backend"] = backend
-            return result
+            try:
+                result = result_from_entities(info, data, limit_answers)
+                result["backend"] = backend
+                return result
+            except FetchError:
+                pass  # rendered DOM may still hold the text; try generic
         # Fall through to generic extraction of the rendered DOM.
     return extract_generic(page, info["url"], backend)
 
