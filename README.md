@@ -54,3 +54,11 @@ python3 zhihu.py URL --cookie-file ~/.zhihu-cookie
 ```bash
 python3 tests/test_zhihu.py
 ```
+
+## 给其他 AI / 程序调用（API）
+
+- **HTTP API**：`python3 server.py --port 8765` 后，其他 AI 可 `GET /fetch?url=<链接>&format=md` 或 `POST /fetch {"url":"...","format":"pdf"}`，直接拿到导出文件；可选 `API_KEY` 鉴权。接口描述见 `openapi.json`。
+- **MCP**：`mcp_server.py`，给支持 MCP 的 AI 客户端提供 `fetch_webpage` 工具。
+- **GitHub Actions API**：用 Token 触发 workflow 再下 artifact，不用自己跑服务器。
+
+详细说明见 [docs/API.md](docs/API.md)。
