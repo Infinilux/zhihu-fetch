@@ -413,18 +413,36 @@ def chrome_dump_dom(url: str, timeout: int) -> str:
     chrome = find_chrome()
     if not chrome:
         raise FetchError("没找到 Chrome/Chromium（可设 CHROME_BIN 指向浏览器）")
-    with tempfile.TemporaryDirectory() as profile:
-        cmd = [chrome, "--headless=new", "--no-sandbox", "--disable-gpu",
-               "--disable-dev-shm-usage", f"--user-data-dir={profile}",
-               "--virtual-time-budget=25000", "--dump-dom", url]
-        try:
-            proc = subprocess.run(cmd, capture_output=True, timeout=timeout)
-        except subprocess.TimeoutExpired:
-            raise FetchError("浏览器抓取超时") from None
-    page = proc.stdout.decode("utf-8", "ignore")
-    if len(page) < 500:
-        raise FetchError(f"浏览器没有返回页面内容（exit={proc.returncode}）")
-    return page
+    variants = [
+        ["--headless=new", "--virtual-time-budget=25000"],
+        ["--headless=new", "--virtual-time-budget=45000",
+         "--run-all-compositor-stages-before-draw"],
+        ["--headless", "--virtual-time-budget=45000"],
+    ]
+    last = ""
+    for variant in variants:
+        with tempfile.TemporaryDirectory() as profile:
+            cmd = [chrome, *variant, "--no-sandbox", "--disable-gpu",
+                   "--disable-dev-shm-usage", f"--user-data-dir={profile}",
+                   f"--user-agent={USER_AGENT}", "--lang=zh-CN",
+                   "--window-size=1366,900",
+                   "--disable-blink-features=AutomationControlled",
+                   "--no-first-run", "--dump-dom", url]
+            try:
+                proc = subprocess.run(cmd, capture_output=True,
+                                      timeout=timeout)
+            except subprocess.TimeoutExpired:
+                last = "浏览器抓取超时"
+                continue
+        page = proc.stdout.decode("utf-8", "ignore")
+        if len(page) >= 500 and "zh-zse-ck" not in page:
+            return page
+        stderr = proc.stderr.decode("utf-8", "ignore").strip()[-300:]
+        last = (f"页面长度 {len(page)}"
+                + ("，仍是风控挑战页" if "zh-zse-ck" in page else "")
+                + f"，exit={proc.returncode}"
+                + (f"，stderr: {stderr}" if stderr else ""))
+    raise FetchError(f"浏览器没有拿到正文（{last}）")
 
 
 def fetch_browser(info: dict, limit_answers: int, timeout: int) -> dict:
