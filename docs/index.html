@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>网页抓取导出 · 知乎问题/回答/文章</title>
+<meta name="description" content="输入网页链接，选择 PDF / Word / TXT / Markdown / PNG 等格式，由自写代码在 GitHub Actions 抓取并生成下载文件。">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="wrap">
+  <header>
+    <h1>网页抓取导出</h1>
+    <p class="sub">输入链接 → 选格式 → 去 GitHub Actions 点运行 → 下载文件。抓取代码全是自写的，不依赖第三方抓取服务。</p>
+  </header>
+
+  <section class="card">
+    <label for="url">网页链接</label>
+    <input id="url" type="url" inputmode="url" placeholder="https://www.zhihu.com/question/…/answer/…"
+           autocomplete="off" spellcheck="false" style="width:100%">
+    <div class="examples">
+      示例：
+      <button type="button" class="chip" data-url="https://zhuanlan.zhihu.com/p/696916846">知乎文章</button>
+      <button type="button" class="chip" data-url="https://www.zhihu.com/question/19805218">知乎问题</button>
+      <button type="button" class="chip" data-url="https://www.zhihu.com/question/23210965/answer/23958976">知乎回答</button>
+    </div>
+
+    <label for="format" style="margin-top:18px">保存格式</label>
+    <div class="row">
+      <select id="format">
+        <option value="pdf">PDF 文档</option>
+        <option value="docx">Word 文档 (.docx)</option>
+        <option value="txt">纯文本 (.txt)</option>
+        <option value="md" selected>Markdown (.md)</option>
+        <option value="png">长图 PNG</option>
+        <option value="html">网页 HTML</option>
+        <option value="json">JSON 数据</option>
+      </select>
+      <button id="goBtn" type="button">去抓取 →</button>
+    </div>
+    <p id="status" class="status" role="status"></p>
+  </section>
+
+  <section class="card">
+    <h2 style="margin-top:0">怎么下载</h2>
+    <ol class="steps">
+      <li>上面填链接、选格式，点「去抓取」，链接会自动复制。</li>
+      <li>在打开的 GitHub 页面点 <b>Run workflow</b>，把链接粘进 url 框，format 选同一个格式，再点绿色 <b>Run workflow</b>。</li>
+      <li>等 1 分钟左右，点进这次运行，页面下方 <b>Artifacts</b> 区就是下载链接（zip，保留 7 天）。</li>
+    </ol>
+    <p class="meta">为什么要多一步：GitHub Pages 是静态页，浏览器直连知乎会被跨域和风控挡住；抓取改在 GitHub Actions 里用自写代码 + Chrome 无头浏览器完成，不经过任何第三方抓取服务。需要登录 GitHub 才能运行和下载。</p>
+  </section>
+
+  <footer>
+    <p>知乎问题页通常只有第一屏回答；盐选付费 / 仅登录可见内容抓不到。转载请取得作者授权。</p>
+    <p><a href="https://github.com/Infinilux/zhihu-fetch">GitHub 仓库</a> · 命令行版 <code>python3 zhihu.py 链接 --format pdf</code></p>
+  </footer>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+document.querySelectorAll(".chip").forEach((chip) => {
+  chip.addEventListener("click", () => { $("url").value = chip.dataset.url; });
+});
+$("goBtn").addEventListener("click", async () => {
+  let url = $("url").value.trim();
+  const status = $("status");
+  if (!url) { status.textContent = "先粘贴一个链接。"; status.className = "status error"; return; }
+  if (!/^https?:\/\//.test(url)) url = "https://" + url;
+  try { new URL(url); } catch { status.textContent = "链接格式不对。"; status.className = "status error"; return; }
+  try { await navigator.clipboard.writeText(url); } catch {}
+  status.className = "status";
+  status.textContent = "链接已复制。打开 Actions 后点 Run workflow，粘贴链接，format 选 " +
+    $("format").value + "，再点 Run workflow。";
+  window.open("https://github.com/Infinilux/zhihu-fetch/actions/workflows/fetch.yml", "_blank");
+});
+$("url").addEventListener("keydown", (e) => { if (e.key === "Enter") $("goBtn").click(); });
+</script>
+</body>
+</html>
