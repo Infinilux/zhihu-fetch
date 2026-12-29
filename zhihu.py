@@ -384,6 +384,9 @@ def parse_page_html(info: dict, page: str, backend: str,
                     limit_answers: int) -> dict:
     if "zh-zse-ck" in page and "js-initialData" not in page:
         raise FetchError("知乎风控验证页（zh-zse-ck），正文未加载")
+    if "安全验证" in page and "请您登录后查看" in page:
+        raise FetchError("知乎安全验证页（机房 IP 被风控），正文未加载；"
+                         "可提供自己的知乎 Cookie（ZHIHU_COOKIE）或在本机运行")
     if info["kind"] in {"question", "answer", "article"}:
         data = extract_initial_data(page)
         if data:
